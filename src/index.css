@@ -1,0 +1,125 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    letter-spacing: 0.005em;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono, code, pre, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes nova-orb-breathe {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.86;
+  }
+  50% {
+    transform: scale(1.045) rotate(180deg);
+    opacity: 1;
+  }
+}
+
+@keyframes nova-orb-listen {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  33% {
+    transform: scale(1.09) rotate(120deg);
+  }
+  66% {
+    transform: scale(0.97) rotate(240deg);
+  }
+}
+
+@keyframes nova-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nova-ring-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes nova-wave-pulse {
+  0%, 100% {
+    transform: scaleY(0.35);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.nova-orb-breathe {
+  animation: nova-orb-breathe 7s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.nova-orb-listen {
+  animation: nova-orb-listen 2.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.nova-ring-slow {
+  animation: nova-ring-spin 18s linear infinite;
+}
+
+.nova-ring-reverse {
+  animation: nova-ring-spin-reverse 24s linear infinite;
+}
+
+.nova-wave-bar {
+  animation: nova-wave-pulse 1.1s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nova-orb-breathe,
+  .nova-orb-listen,
+  .nova-ring-slow,
+  .nova-ring-reverse,
+  .nova-wave-bar {
+    animation: none !important;
+  }
+}
+
+/* Refined thin scrollbars for desktop workspace */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.38);
+}
