@@ -84,8 +84,11 @@ export default function App() {
   const [preferences, setPreferences] = useState<UserPreferenceItem[]>(INITIAL_PREFERENCES);
   const [skills, setSkills] = useState<AutomationSkill[]>(INITIAL_SKILLS);
   const [models, setModels] = useState<LocalAIModel[]>(INITIAL_MODELS);
-  const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>(INITIAL_ACTIVITY_LOG);
+  const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>(() =>
+    novaBridge.isConnected ? [] : INITIAL_ACTIVITY_LOG
+  );
   const [settings, setSettings] = useState<NovaSettingsState>(INITIAL_SETTINGS);
+  const [desktopReady, setDesktopReady] = useState(novaBridge.isConnected);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -142,6 +145,40 @@ export default function App() {
     return () => {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
       if (voiceTimerRef.current) window.clearTimeout(voiceTimerRef.current);
+    };
+  }, []);
+
+  // Hydrate desktop host health + persisted activity (Electron only).
+  useEffect(() => {
+    let cancelled = false;
+    const hydrate = async () => {
+      const connected = novaBridge.isConnected;
+      setDesktopReady(connected);
+      if (!connected) {
+        return;
+      }
+      try {
+        const [health, persisted] = await Promise.all([
+          novaBridge.checkLocalRuntimeHealth(),
+          novaBridge.listActivity(),
+        ]);
+        if (cancelled) return;
+        setDesktopReady(health.desktopReady);
+        setActivityLog(persisted);
+        if (!health.localAiReady) {
+          // Keep the existing Online/Offline control for dry-run routing previews,
+          // but do not imply a local model is available.
+          setLiveTranscript(
+            'Electron host connected. Local AI, voice, and OS automation are not enabled yet — actions are dry-run only.'
+          );
+        }
+      } catch (error) {
+        console.error('Failed to hydrate NOVA desktop bridge', error);
+      }
+    };
+    void hydrate();
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -206,6 +243,7 @@ export default function App() {
 
     if (stagedAction) {
       const logged = await novaBridge.stageCommand({
+        id: stagedAction.id,
         channel:
           stagedAction.commandType === 'app_launch'
             ? 'nova:control:launchApp'
@@ -217,13 +255,11 @@ export default function App() {
         source: modality === 'voice' ? 'Voice' : 'Text',
         requiresConfirmation: stagedAction.requiresConfirmation,
       });
-      // Keep the action id aligned so confirming in Assistant updates Activity too
-      logged.id = stagedAction.id;
-      setActivityLog((prev) => [logged, ...prev]);
+      setActivityLog((prev) => [logged, ...prev.filter((item) => item.id !== logged.id)]);
       showToast(
         stagedAction.requiresConfirmation
-          ? `Staged "${stagedAction.label}" — awaiting confirmation`
-          : `Staged "${stagedAction.label}"`
+          ? `Dry-run staged "${stagedAction.label}" — awaiting confirmation`
+          : `Dry-run recorded "${stagedAction.label}"`
       );
     }
 
@@ -332,7 +368,11 @@ export default function App() {
         ),
       }))
     );
-    showToast(approved ? 'Action confirmed in prototype queue' : 'Action rejected');
+    showToast(
+      approved
+        ? 'Approved in dry-run mode (no OS action executed)'
+        : 'Action rejected (no OS action executed)'
+    );
   };
 
   const handleStageAppLaunch = async (app: DesktopApplication) => {
@@ -476,7 +516,7 @@ export default function App() {
           onToggleVoice={handleToggleVoice}
           pendingCount={pendingConfirmationsCount}
           onOpenActivity={() => setActiveSection('activity')}
-          isElectronConnected={novaBridge.isConnected}
+          isElectronConnected={desktopReady || novaBridge.isConnected}
         />
 
         <main className="flex-1 overflow-y-auto">

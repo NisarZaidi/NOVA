@@ -1,6 +1,6 @@
 {
   "name": "NOVA",
-  "description": "Free and open-source local AI desktop assistant interface for voice-driven computer control, screen vision, skills, and local model management.",
+  "description": "Open-source, local-first AI desktop assistant for voice-driven computer control, screen vision, skills, and local model management.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }
